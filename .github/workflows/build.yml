@@ -1,0 +1,21 @@
+name: Build UFS2
+on: [workflow_dispatch]
+jobs:
+  make-img:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.2"
+          copyback: true
+          run: |
+            truncate -s 336789504 download0.dat
+            DEV=$(mdconfig -a -t vnode -f download0.dat)
+            newfs -O 2 -b 32768 -f 4096 /dev/$DEV
+            mount /dev/$DEV /mnt && cp -R download0/* /mnt/ && chmod -R 777 /mnt/*
+            umount /mnt && mdconfig -d -u $DEV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download0
+          path: download0.dat
